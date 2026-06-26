@@ -62,8 +62,13 @@ async def on_startup(bot: Bot) -> None:
     """Called once when the bot starts polling."""
     await init_db()
 
-    me = await bot.get_me()
-    logger.info("Bot started: @%s (id=%d)", me.username, me.id)
+    # get_me() is informational only — a transient network timeout here must not
+    # crash the whole process. Long polling has its own reconnect/backoff logic.
+    try:
+        me = await bot.get_me()
+        logger.info("Bot started: @%s (id=%d)", me.username, me.id)
+    except Exception as exc:
+        logger.warning("get_me() failed on startup, polling will retry: %s", exc)
 
     if settings.admin_chat_id:
         try:
